@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lender Router</title>
+<style>:root{
+  --blue:#2f6db3; --blue-d:#245a94; --blue-l:#eaf1f8;
+  --black:#0e0f12; --ink:#17191d; --grey:#5f6b76; --grey-bg:#f3f5f7;
+  --amber:#a8690d; --amber-bg:#fff6e5; --green:#1e7e34; --green-bg:#e9f7ee;
+  --red:#b3261e; --red-bg:#fdecea;
+  --card:#ffffff; --line:#e3e9ed; --shadow:0 1px 2px rgba(14,15,18,.05),0 8px 24px rgba(14,15,18,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:#f4f6f8;font-size:15px;line-height:1.55;-webkit-text-size-adjust:100%}
+
+/* ---- app bar ---- */
+.appbar{position:sticky;top:0;z-index:60;background:var(--black);color:#fff;display:flex;align-items:center;gap:12px;padding:0 16px;height:58px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.iconbtn{background:none;border:none;color:#fff;width:40px;height:40px;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4.5px;flex:none}
+.iconbtn:hover{background:rgba(255,255,255,.12)}
+.iconbtn i{display:block;width:19px;height:2px;background:#fff;border-radius:2px}
+.brand{font-size:17px;font-weight:800;letter-spacing:1.4px;white-space:nowrap}
+.brand span{color:#7fb3e8}
+.brand-sub{font-size:11px;color:#9aa4ae;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appbar .sp{flex:1}
+.cta{background:var(--blue);color:#fff;border:none;border-radius:8px;font-size:13.5px;font-weight:700;padding:9px 16px;cursor:pointer;font-family:inherit;white-space:nowrap;letter-spacing:.2px}
+.cta:hover{background:var(--blue-d)}
+
+/* ---- slim demo strip ---- */
+.strip{background:#fff4e0;color:#7a4a00;text-align:center;font-size:10.5px;font-weight:700;letter-spacing:.5px;padding:4px 10px;border-bottom:1px solid #f0d9a8}
+
+/* ---- drawer ---- */
+.overlay{position:fixed;inset:0;background:rgba(10,12,16,.5);opacity:0;pointer-events:none;transition:opacity .22s;z-index:80}
+.overlay.show{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;left:0;bottom:0;width:300px;max-width:86vw;background:#fff;z-index:90;transform:translateX(-105%);transition:transform .24s ease;display:flex;flex-direction:column;box-shadow:4px 0 24px rgba(0,0,0,.18)}
+.drawer.open{transform:none}
+.dhead{background:var(--black);color:#fff;padding:18px 20px}
+.dhead .b{font-size:15px;font-weight:800;letter-spacing:1.2px}
+.dhead .b span{color:#7fb3e8}
+.dhead .s{font-size:11px;color:#9aa4ae;margin-top:2px}
+.mitem{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:none;border-bottom:1px solid var(--line);color:var(--ink);font-size:14.5px;font-weight:600;padding:16px 20px;cursor:pointer;font-family:inherit;text-align:left;position:relative}
+.mitem:after{content:"\203A";color:#b6bfc7;font-size:18px;font-weight:400}
+.mitem:hover{background:#f7f9fb}
+.mitem.on{color:var(--blue);background:var(--blue-l)}
+.mitem.on:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--blue)}
+.mitem.on:after{color:var(--blue)}
+.dfoot{margin-top:auto;padding:16px 20px;font-size:11px;color:var(--grey);border-top:1px solid var(--line);line-height:1.5}
+
+main{max-width:1060px;margin:0 auto;padding:22px 16px 70px}
+.tab{display:none}.tab.on{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:16px;box-shadow:var(--shadow)}
+h2{font-size:18px;color:var(--black);margin-bottom:10px;line-height:1.3;letter-spacing:-.1px;font-weight:800}
+h3{font-size:12px;color:var(--grey);margin:18px 0 8px;text-transform:uppercase;letter-spacing:.8px;font-weight:700}
+p+p{margin-top:8px}
+.tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.4px;border-radius:20px;padding:2px 8px;vertical-align:middle;margin-left:6px;white-space:nowrap;line-height:1.5}
+.tag.claim{color:var(--green);background:var(--green-bg);border:1px solid #bfe6cb}
+.tag.assume{color:var(--amber);background:var(--amber-bg);border:1px solid #f0d9a8}
+.tag.synth{color:var(--grey);background:var(--grey-bg);border:1px solid var(--line)}
+.small{font-size:12.5px;color:var(--grey)}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px;margin:8px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+tr:last-child td{border-bottom:none}
+th{background:#f6f8fa;color:var(--black);font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;font-weight:700}
+tr:nth-child(even) td{background:#fafbfc}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}
+.tscroll table{min-width:0}#lenderTable table{min-width:760px}
+.btn{background:var(--blue);color:#fff;border:none;border-radius:10px;font-size:16px;font-weight:700;padding:14px 26px;cursor:pointer;font-family:inherit;box-shadow:0 4px 12px rgba(47,109,179,.28);transition:transform .1s,background .15s;letter-spacing:.2px}
+.btn:hover{background:var(--blue-d)}.btn:active{transform:scale(.98)}
+.btn.ghost{background:#fff;color:var(--blue);border:1.5px solid var(--blue);box-shadow:none}
+.btn.block{width:100%}
+label{display:block;font-size:13px;font-weight:600;color:var(--black);margin:14px 0 5px}
+select,input[type=number]{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:10px;font-size:16px;background:#fff;color:var(--ink);font-family:inherit;min-height:46px}
+select:focus,input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(47,109,179,.18)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
+.fgroup{background:#fafbfc;border:1px solid var(--line);border-radius:12px;padding:4px 16px 14px;margin-bottom:12px}
+.fgroup .gt{font-size:12px;font-weight:800;color:var(--blue);text-transform:uppercase;letter-spacing:.8px;margin-top:14px}
+.steps{display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap}
+.step{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--grey);background:#fff;border:1px solid var(--line);border-radius:30px;padding:6px 14px 6px 6px}
+.step i{font-style:normal;background:var(--grey-bg);color:var(--grey);width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+.step.on{color:var(--black);border-color:var(--blue)}
+.step.on i{background:var(--blue);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+.kpi{background:#f6f8fa;border:1px solid var(--line);border-radius:14px;padding:14px}
+.kpi:first-child{background:var(--black);border:none}
+.kpi:first-child .v{color:#fff}
+.kpi:first-child .l{color:#9aa4ae}
+.kpi .v{font-size:22px;font-weight:800;color:var(--black);letter-spacing:-.3px}
+.kpi .l{font-size:12px;color:var(--grey);margin-top:4px;line-height:1.35}
+.bar-row{display:flex;align-items:center;margin:7px 0;font-size:13px}
+.bar-row .bl{width:170px;flex:none;color:var(--ink)}
+.bar-row .bt{flex:1;background:#eef1f3;border-radius:8px;overflow:hidden;height:22px}
+.bar-row .bf{height:100%;border-radius:8px}
+.bar-row .bv{width:60px;flex:none;text-align:right;font-weight:800;color:var(--black)}
+.mece{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.mece .box{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fafbfc}
+.mece .box b{color:var(--black);font-size:14px}
+.mece .box p{font-size:12.5px;color:var(--grey);margin-top:6px}
+.note{background:var(--amber-bg);border:1px solid #f0d9a8;border-left:4px solid #e0a63a;border-radius:10px;padding:12px 14px;font-size:13px;margin:12px 0}
+.note.ok{background:var(--green-bg);border-color:#bfe6cb;border-left-color:var(--green)}
+.note.bad{background:var(--red-bg);border-color:#f3c1bd;border-left-color:var(--red)}
+.rank{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:10px 0;background:#fff;box-shadow:0 1px 2px rgba(14,15,18,.04)}
+#dashRank .rank:first-child{border:2px solid var(--blue);background:linear-gradient(180deg,#f2f7fc,#fff)}
+.rank .rh{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.rank .rn{font-weight:800;color:var(--black);font-size:16px}
+.badge{font-size:11px;font-weight:700;border-radius:20px;padding:3px 10px;display:inline-block}
+.badge.bank{background:var(--blue-l);color:var(--blue-d)}
+.badge.nbfc{background:var(--grey-bg);color:var(--grey)}
+.tierbadge{font-size:11.5px;font-weight:800;border-radius:20px;padding:3px 12px;color:#fff;display:inline-block}
+.kpi:first-child .tierbadge{box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+.tb-Platinum{background:#5b6b7b}.tb-Gold{background:#b8860b}.tb-Silver{background:#8a97a0}.tb-Bronze{background:#9c6b30}.tb-Iron{background:#4a4a4a}
+.lik{font-size:22px;font-weight:800;color:var(--black);letter-spacing:-.3px}
+.pill{display:inline-block;background:var(--grey-bg);border:1px solid var(--line);border-radius:20px;font-size:12px;padding:3px 11px;margin:3px 4px 3px 0;color:var(--ink)}
+.help-list{padding-left:2px}
+.help-list li{margin:8px 0 8px 18px;font-size:13.5px}
+footer{max-width:1060px;margin:0 auto;padding:0 16px 40px;font-size:12px;color:var(--grey)}
+.check{color:var(--green);font-weight:800}
+.cross{color:var(--red);font-weight:800}
+#simStatus{font-size:13px;color:var(--black);font-weight:600;margin-left:10px}
+.src{font-size:11.5px;color:var(--grey)}
+.hero{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#f2f7fc,#fff);border:1px solid #cfdeef}
+.hero h2{font-size:20px}
+.cta-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+@media(max-width:640px){
+  body{font-size:15px}
+  .appbar{height:54px;padding:0 12px;gap:10px}
+  .brand{font-size:15px}
+  .brand-sub{display:none}
+  main{padding:16px 12px 60px}
+  .card{padding:16px;border-radius:14px}
+  .grid2{grid-template-columns:1fr}
+  .kpis{grid-template-columns:1fr 1fr}
+  .kpi .v{font-size:19px}
+  .bar-row .bl{width:96px;font-size:12px}
+  .bar-row .bv{width:44px}
+  .btn{width:100%}
+  .rank .rn{font-size:15px}
+  th,td{padding:8px 9px}
+}
+@media(max-width:400px){
+  .cta{display:none}
+}
+</style>
+</head>
+<body>
+<header class="appbar">
+  <button class="iconbtn" id="menuBtn" aria-label="Open menu"><i></i><i></i><i></i></button>
+  <div class="brand">LENDER<span>ROUTER</span></div>
+  <div class="brand-sub">Euler EV financing</div>
+  <div class="sp"></div>
+  <button class="cta" id="ctaRoute">Route a buyer</button>
+</header>
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="nav" aria-label="Menu">
+  <div class="dhead"><div class="b">LENDER<span>ROUTER</span></div><div class="s">Euler EV financing</div></div>
+  <button class="mitem on" data-t="dash">Dashboard</button>
+  <button class="mitem" data-t="overview">Overview &amp; MECE map</button>
+  <button class="mitem" data-t="lenders">Lender table</button>
+  <button class="mitem" data-t="impact">Impact model</button>
+  <button class="mitem" data-t="sim">100,000-case test</button>
+  <div class="dfoot">Data handling: no real borrower data. Any pilot starts with an approved internal review of de-identified records.</div>
+</aside>
+<main>
+
+<!-- ============ OVERVIEW ============ -->
+<section class="tab" id="tab-overview">
+  <div class="card hero"><div><h2>Try it in 30 seconds</h2><p class="small">Enter a buyer's details, get the tier, bank vs NBFC likelihood, ROI, TAT and where to apply first.</p></div><button class="btn" onclick="goTab('dash')">Route a buyer &rarr;</button></div>
+  <div class="card">
+    <h2>The idea</h2>
+    <p>Today a buyer's financing application is hit-and-try: apply somewhere, wait, get rejected, try the next lender, lose days and often the sale. This tool reads the buyer's profile once (CIBIL, credit history, earnings, tax proof, down payment), assigns a profile tier, and routes them to the lender (bank or NBFC) most likely to approve them on the best terms: approval likelihood, rate of interest (ROI), and turnaround time (TAT), with reasons.</p>
+    <p style="margin-top:8px">Every rating is either a <span class="tag claim">PUBLIC CLAIM</span> from the lender's own site (a marketing claim, not data) or an <span class="tag assume">ASSUMPTION</span> we state openly. No lender publishes real approval rates, rejection reasons, or TAT by borrower profile. That gap is the argument for the 50-application review.</p>
+  </div>
+  <div class="card">
+    <h2>MECE structure <span class="tag synth">STRUCTURE</span></h2>
+    <h3>1. Buyer profile tiers (every buyer lands in exactly one)</h3>
+    <div class="mece">
+      <div class="box"><b><span class="tierbadge tb-Platinum">Platinum</span></b><p>Prime file: strong CIBIL, ITR-backed earnings, clean history, solid down payment. Banks compete for this buyer.</p></div>
+      <div class="box"><b><span class="tierbadge tb-Gold">Gold</span></b><p>Bankable with one gap: thinner history or smaller down payment. Bank vs NBFC tradeoff matters.</p></div>
+      <div class="box"><b><span class="tierbadge tb-Silver">Silver</span></b><p>Real earnings, weak documentation or middling score. The NBFC sweet spot; the right NBFC choice is the whole game.</p></div>
+      <div class="box"><b><span class="tierbadge tb-Bronze">Bronze</span></b><p>High-risk or thin file: low or no score, cash income, past defaults. Possible at the right lender with a guarantor or more down payment; otherwise fix the file first.</p></div>
+    </div>
+    <h3>2. Lender types (every lender is exactly one)</h3>
+    <div class="mece">
+      <div class="box"><b>Bank</b><p>Cheaper ROI, strict CIBIL and formal income proof, slower TAT.</p></div>
+      <div class="box"><b>NBFC</b><p>Higher ROI, flexible on score and cash income, faster TAT, more guarantor asks.</p></div>
+    </div>
+    <h3>3. Outcome buckets per application (no overlap; they sum to every application)</h3>
+    <div class="mece">
+      <div class="box"><b>Sold</b><p>Financed and delivered.</p></div>
+      <div class="box"><b>Lost - unbankable</b><p>No lender would approve this profile at any terms. Routing cannot fix this.</p></div>
+      <div class="box"><b>Lost - lender fit</b><p>Bankable, but applied to the wrong lenders and ran out of options or patience. Routing attacks this bucket.</p></div>
+      <div class="box"><b>Lost - waiting</b><p>Approved on paper but the buyer walked during the wait. Routing helps only by cutting attempts.</p></div>
+      <div class="box"><b>Lost - non-financing</b><p>Changed mind, bought a rival, delayed. Not a financing problem.</p></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Rating factors</h2>
+    <p>Each lender is rated on the factors that decide a sale. The Euler brief names <b>turnaround time</b>, <b>down payment</b>, and <b>sanction rate with LTV</b>. The rest are added from field reality:</p>
+    <p style="margin-top:6px">
+      <span class="pill">TAT (days)</span><span class="pill">Down payment</span><span class="pill">Sanction rate</span><span class="pill">Max LTV</span><span class="pill">ROI (% p.a.)</span><span class="pill">CIBIL dependence</span><span class="pill">Income / tax proof tolerance</span><span class="pill">Collateral / guarantor ask</span>
+    </p>
+  </div>
+  <div class="card">
+    <h2>What would make this real</h2>
+    <ul class="help-list">
+      <li><b>Euler's own historical applications</b>: profile, lender tried, decision, terms, days per step. The only source of true approval odds by profile.</li>
+      <li><b>The 50-application review</b>: two weeks of live applications to find where each case gets stuck. Good for diagnosing the funnel; too small to rank lenders (about &plusmn;28 points margin per tier).</li>
+      <li><b>Lender partners' stated criteria</b>: usable for routing rules today, but they are claims, not measured approval rates.</li>
+    </ul>
+    <p class="small">Data handling: no real borrower data. Any pilot starts with an approved internal review of de-identified records, with data handling agreed separately.</p>
+  </div>
+</section>
+
+<!-- ============ DASHBOARD ============ -->
+<section class="tab on" id="tab-dash">
+  <div class="steps"><span class="step on" id="st1"><i>1</i>Enter buyer details</span><span class="step" id="st2"><i>2</i>See result and where to apply</span></div>
+  <div class="card">
+    <h2>Buyer intake</h2>
+    <p class="small">You give CIBIL, history, earnings, tax proof, existing EMIs and the rest. The system assigns the tier and routes. The factor list is what lenders themselves say they check (sources on the Lender table tab).</p>
+    <div class="grid2">
+      <div class="fgroup"><div class="gt">Credit and income</div>
+        <label style="margin-top:6px">CIBIL score band <span class="tag claim">PUBLIC CLAIM</span></label>
+        <select id="inScore">
+          <option value="780">750 and above</option>
+          <option value="720" selected>700 - 749</option>
+          <option value="670">650 - 699</option>
+          <option value="620">Below 650</option>
+          <option value="0">No credit score</option>
+        </select>
+        <label>Credit history <span class="tag claim">PUBLIC CLAIM</span></label>
+        <select id="inHist">
+          <option value="clean2">Clean, 2+ years of loans/cards</option>
+          <option value="clean1" selected>Clean, under 2 years</option>
+          <option value="none">No borrowing history</option>
+          <option value="settled">Past defaults, settled</option>
+          <option value="active">Active default / overdue now</option>
+        </select>
+        <label>Monthly earnings (Rs) <span class="tag assume">WEIGHT ASSUMED</span></label>
+        <input type="number" id="inEarn" value="28000" min="0" step="1000">
+        <label>Existing loan EMIs per month (Rs) <span class="tag claim">PUBLIC CLAIM</span></label>
+        <input type="number" id="inEmi" value="0" min="0" step="500">
+        <label>Earnings and tax proof <span class="tag claim">PUBLIC CLAIM</span></label>
+        <select id="inProof">
+          <option value="itr2">ITR filed, 2+ years</option>
+          <option value="itr1">ITR filed, 1 year</option>
+          <option value="bank" selected>Bank statements only</option>
+          <option value="cash">Mostly cash earnings, no documents</option>
+        </select>
+      </div>
+      <div class="fgroup"><div class="gt">Buyer and vehicle</div>
+        <label style="margin-top:6px">Age band <span class="tag claim">PUBLIC CLAIM</span></label>
+        <select id="inAge">
+          <option value="18-21">18 - 21</option>
+          <option value="21-55" selected>21 - 55</option>
+          <option value="55-65">55 - 65</option>
+          <option value="65+">Above 65</option>
+        </select>
+        <label>Work and income stability <span class="tag claim">PUBLIC CLAIM</span></label>
+        <select id="inStab">
+          <option value="stable" selected>Same work / business 2+ years</option>
+          <option value="new">Started under a year ago</option>
+          <option value="irregular">Irregular / seasonal</option>
+        </select>
+        <label>Down payment capacity (% of on-road price) <span class="tag claim">PUBLIC CLAIM</span></label>
+        <select id="inDp">
+          <option value="25">20% or more</option>
+          <option value="17" selected>15 - 20%</option>
+          <option value="12">10 - 15%</option>
+          <option value="7">Below 10%</option>
+        </select>
+        <label>Vehicle <span class="tag claim">PUBLIC CLAIM</span></label>
+        <select id="inVeh">
+          <option value="new" selected>New</option>
+          <option value="used">Used</option>
+        </select>
+        <label>Guarantor available (beyond vehicle hypothecation)? <span class="tag assume">WEIGHT ASSUMED</span></label>
+        <select id="inGuar">
+          <option value="yes">Yes</option>
+          <option value="no" selected>No</option>
+        </select>
+        <label>KYC documents (Aadhaar + address proof) <span class="tag claim">PUBLIC CLAIM</span></label>
+        <select id="inKyc">
+          <option value="yes" selected>Complete</option>
+          <option value="no">Missing / expired</option>
+        </select>
+        <label>Buyer region</label>
+        <select id="inRegion">
+          <option value="NCR" selected>Delhi NCR</option>
+          <option value="Karnataka">Karnataka</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+    </div>
+    <div style="margin-top:14px"><button class="btn" onclick="route()">Route this buyer &rarr;</button></div>
+  </div>
+  <div id="dashOut" style="display:none">
+    <div class="card" id="dashSummary"></div>
+    <div class="card"><h2>Where to apply, in order <span class="tag assume">ASSUMPTION-BASED ESTIMATE</span></h2><div id="dashRank"></div>
+      <p class="small" style="margin-top:8px">Likelihoods are illustrative ranges built from stated criteria and labelled assumptions, not measured approval rates. Ranges are wide because the real numbers are not public.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LENDERS ============ -->
+<section class="tab" id="tab-lenders">
+  <div class="card">
+    <h2>Lender table <span class="tag claim">PUBLIC CLAIM</span><span class="tag assume">ASSUMPTION</span></h2>
+    <p class="small">Real lenders appear only where a public claim exists; claims are marketing statements, not data. Everything else is a clearly labelled illustrative composite. ROI = rate of interest per year. TAT = application to disbursal.</p>
+    <div style="overflow-x:auto" id="lenderTable"></div>
+  </div>
+  <div class="card">
+    <h2>Sources for public claims</h2>
+    <ul class="help-list" style="font-size:12px">
+      <li>Revfin FAQs: 16-minute in-principle decision; 87% of borrowers had no credit score; up to 90% LTV, max Rs 4.5 lakh - revfin.in/faqs/revfin-loans and revfin.in/electric-three-wheeler-loan</li>
+      <li>Shriram Finance e-3W page + FAQs: approval and disbursal "within a few days"; low score accepted at higher rates, 700+ advised; up to 95% LTV new / 90% used - shriramfinance.in/electric-three-wheeler-loan</li>
+      <li>Three Wheels United FAQs: Rs 30,000-45,000 down payment; Karnataka - threewheelsunited.com/faqs</li>
+      <li>SIDBI (Mar 2024, "De-risking lending" paper): EV loans carry higher rates, lower LTV, shorter tenor; many first-time borrowers - sidbi.in</li>
+      <li>Euler-Annapurna partnership: public announcement; all ratings shown here for Annapurna are our assumptions.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ IMPACT ============ -->
+<section class="tab" id="tab-impact">
+  <div class="card">
+    <h2>Impact model: per 1,000 applications <span class="tag assume">EVERY DRIVER IS AN ASSUMPTION</span></h2>
+    <p class="small">Same math as the business-case Excel model. Euler's real funnel numbers are not public, so every input is a guesstimate with a conservative / base / optimistic range. A decision tool, not a finding.</p>
+    <div class="tscroll"><table>
+      <tr><th></th><th class="num">Conservative</th><th class="num">Base</th><th class="num">Optimistic</th></tr>
+      <tr><td>Sales, hit-and-try today (units)</td><td class="num">503</td><td class="num">537</td><td class="num">509</td></tr>
+      <tr><td>Sales with lender routing (units)</td><td class="num">511</td><td class="num">588</td><td class="num">652</td></tr>
+      <tr><td><b>Extra sales from routing</b></td><td class="num"><b>+8</b></td><td class="num"><b>+51</b></td><td class="num"><b>+142</b></td></tr>
+      <tr><td>Relative uplift on today</td><td class="num">+1.6%</td><td class="num">+9.5%</td><td class="num">+27.9%</td></tr>
+      <tr><td>Extra contribution (assumed Rs 15-35k per vehicle)</td><td class="num">Rs 1.2 lakh</td><td class="num">Rs 12.8 lakh</td><td class="num">Rs 49.8 lakh</td></tr>
+      <tr><td>Applications to recover a Rs 3 lakh pilot cost</td><td class="num">2,468</td><td class="num">235</td><td class="num">60</td></tr>
+    </table></div>
+    <p class="small">Independent random draws across the input ranges: 80% of outcomes land between +35 and +64 extra sales per 1,000 (median +49).</p>
+  </div>
+  <div class="card">
+    <h2>Base case: where the 1,000 go (with routing)</h2>
+    <div class="bar-wrap" id="waterfall"></div>
+    <p class="small">Buckets are MECE: no overlap, and they sum to all 1,000 applications. Routing attacks the lender-fit bucket; it cannot fix unbankable profiles, does not make any single lender faster, and does nothing for non-financing losses.</p>
+  </div>
+  <div class="card">
+    <h2>Tier mix assumed, base case</h2>
+    <p>
+      <span class="tierbadge tb-Platinum">Platinum</span> 20% &nbsp;<span class="tierbadge tb-Gold">Gold</span> 30% &nbsp;<span class="tierbadge tb-Silver">Silver</span> 30% &nbsp;<span class="tierbadge tb-Bronze">Bronze</span> 20% <span class="tag assume">ASSUMPTION</span>
+    </p>
+  </div>
+  <div class="card">
+    <h2>What moves the answer</h2>
+    <div class="tscroll"><table>
+      <tr><th>Driver (swung conservative &rarr; optimistic)</th><th class="num">Extra sales per 1,000</th></tr>
+      <tr><td><b>Router accuracy</b> (0.2 / 0.4 / 0.6)</td><td class="num"><b>+26 / +51 / +76</b></td></tr>
+      <tr><td>Average-lender approval rates</td><td class="num">+37 / +51 / +66</td></tr>
+      <tr><td>Best-lender approval rates</td><td class="num">+39 / +51 / +63</td></tr>
+      <tr><td>Applicant mix across tiers</td><td class="num">+44 / +51 / +55</td></tr>
+      <tr><td>Non-financing loss share</td><td class="num">+46 / +51 / +54</td></tr>
+      <tr><td>Retry probability, waiting loss, retry factor, TAT, unbankable share</td><td class="num">+48 to +53</td></tr>
+    </table></div>
+    <div class="note"><b>Margin of error, honestly:</b> routing narrows the per-applicant luck of which lender you happen to try first (in the base assumptions, a Silver buyer faces a 15% to 65% approval spread across lenders; at accuracy 0.4 the router removes about 40% of that spread). Routing does <b>not</b> narrow the forecast uncertainty - whether those spreads, the tier mix, and the accuracy itself are real. Only Euler's historical data can do that. A 50-application review gives about &plusmn;28 points per tier: enough to see where cases get stuck, not enough to rank lenders.</div>
+  </div>
+</section>
+
+<!-- ============ SIM ============ -->
+<section class="tab" id="tab-sim">
+  <div class="card">
+    <h2>100,000-case synthetic test</h2>
+    <p>Generates 100,000 demo buyers from the stated assumptions (tier mix, per-tier approval spreads, retry behaviour, TAT, waiting loss), runs the router against them, and checks three things:</p>
+    <ul class="help-list">
+      <li><b>MECE integrity:</b> every case lands in exactly one outcome bucket and buckets sum to 100,000.</li>
+      <li><b>Calibration:</b> simulated approval and uplift match the impact model's targets within sampling error.</li>
+      <li><b>Sensitivity:</b> the same cases re-run at router accuracy 0.2 / 0.4 / 0.6.</li>
+    </ul>
+    
+    <button class="btn" id="runSim" onclick="runSim()">Run 100,000 synthetic cases</button>
+    <span id="simStatus"></span>
+    <div id="simOut" style="display:none;margin-top:12px"></div>
+  </div>
+  <div class="card">
+    <h2>How many tiers? The 3 vs 4 vs 5 test <span class="tag assume">MODEL OUTPUT</span></h2>
+    <p class="small">Two separate questions: does finer segmentation route better (gain per 1,000, same model math), and can you estimate each tier's approval rate from real data (margin of error = 1.96 x sqrt(p(1-p)/n) at p = 50%, the worst case)?</p>
+    <div class="tscroll"><table>
+      <tr><th>Segmentation</th><th class="num">Router gain per 1,000 (synthetic model)</th><th class="num">MoE per tier, 50 applications</th><th class="num">MoE per tier, 200</th><th class="num">MoE per tier, 1,000</th></tr>
+      <tr><td>3 tiers (Platinum / Gold / Silver)</td><td class="num">+52.3</td><td class="num">&plusmn;24 pp</td><td class="num">&plusmn;12 pp</td><td class="num">&plusmn;5 pp</td></tr>
+      <tr><td><b>4 tiers (Platinum / Gold / Silver / Bronze) - shipped</b></td><td class="num"><b>+51.5</b></td><td class="num"><b>&plusmn;28 pp</b></td><td class="num"><b>&plusmn;14 pp</b></td><td class="num"><b>&plusmn;6 pp</b></td></tr>
+      <tr><td>5 tiers (+ Iron split from Bronze)</td><td class="num">+51.3</td><td class="num">&plusmn;31 pp</td><td class="num">&plusmn;15 pp</td><td class="num">&plusmn;7 pp</td></tr>
+    </table></div>
+    <div class="note"><b>The call: 4 tiers.</b> Gains are identical within noise (+51 to +52), so finer cuts add no routing power. But every added tier spreads the same real-world data thinner: with a 50-application review, each tier's approval rate carries about &plusmn;24 points of error at 3 tiers vs &plusmn;31 at 5. More segments reduce error only when segments truly differ and you have the data to estimate each one. 4 keeps the distinctions that change the lender answer (prime bank file vs NBFC sweet spot vs high-risk) without demanding data nobody has yet. Revisit a 5th tier once Euler's historical data shows Bronze splits cleanly.</div>
+  </div>
+</section>
+
+</main>
+<footer>Estimates based on public lender claims and stated assumptions.</footer>
+
+<script>
+/*CORE-START*/
+// ---------- Stated assumptions (conservative, base, optimistic) ----------
+var TIERS = ['Platinum','Gold','Silver','Bronze'];
+var MIX   = {Platinum:[30,20,15], Gold:[30,30,30], Silver:[15,30,40], Bronze:[25,20,15]}; // % of applicants
+var PAVG  = {Platinum:[90,85,80], Gold:[70,65,60], Silver:[45,40,35], Bronze:[20,15,10]}; // first-attempt approval at an average lender, %
+var PBEST = {Platinum:[87,92,97], Gold:[80,85,90], Silver:[60,65,70], Bronze:[30,35,40]}; // at the best lender for that profile, %
+var PWORST= {Platinum:70, Gold:40, Silver:15, Bronze:3}; // at the worst lender, %
+var UNB   = {Platinum:[4,2,1], Gold:[8,5,3], Silver:[20,15,10], Bronze:[55,45,35]}; // unbankable share, %
+var RETRY = {Platinum:[90,80,70], Gold:[80,70,60], Silver:[65,55,45], Bronze:[45,35,25]}; // prob of trying again after rejection, %
+var TATD  = {Platinum:[3,3,3], Gold:[4,5,6], Silver:[6,7,8], Bronze:[6,8,10]}; // days per attempt
+var GLOB  = {a:[0.2,0.4,0.6], lam:[0.005,0.01,0.02], nonfin:[0.20,0.10,0.05], k:[0.9,0.8,0.7],
+             contrib:[15000,25000,35000], price:[300000,350000,400000]};
+var UPLIFT_TARGET = {0.2:25.9, 0.4:51.1, 0.6:75.8};
+
+// ---------- Lender table ----------
+// income: itr = ITR only | bank = bank statements ok | cash = cash ok. minScore 0 = no minimum.
+var LENDERS = [
+ {id:'revfin', name:'Revfin', type:'NBFC', tat:[0,3], tatNote:'16-min in-principle decision (their claim); disbursal time not published', dp:10, ltv:90, roi:[20,26], cibil:'Low - 87% of their borrowers had no score (claim)', minScore:0, noScoreOk:true, income:'cash', collat:'None stated', sanction:4, src:'claim', srcNote:'revfin.in FAQs'},
+ {id:'shriram', name:'Shriram Finance', type:'NBFC', tat:[2,5], tatNote:'"within a few days" approval + disbursal (their claim)', dp:5, ltv:95, roi:[14,24], cibil:'Medium - low score ok at higher rate, 700+ advised (claim)', minScore:0, noScoreOk:true, income:'bank', collat:'Guarantor for weak profiles (assumption)', sanction:4, src:'claim', srcNote:'shriramfinance.in e-3W page + FAQs'},
+ {id:'twu', name:'Three Wheels United', type:'NBFC', tat:[2,7], tatNote:'Not published (assumption)', dp:12, dpNote:'Rs 30-45k down (their FAQ)', ltv:85, roi:[18,24], cibil:'Low (assumption)', minScore:0, noScoreOk:true, income:'cash', collat:'None stated', sanction:3, region:'Karnataka', src:'claim', srcNote:'threewheelsunited.com FAQs'},
+ {id:'annapurna', name:'Annapurna Finance', type:'NBFC', tat:[3,7], tatNote:'Not published (assumption)', dp:10, ltv:90, roi:[16,22], cibil:'Medium (assumption)', minScore:600, noScoreOk:true, income:'bank', collat:'Guarantor for weak profiles (assumption)', sanction:3, src:'mixed', srcNote:'Euler partnership public; ratings assumed'},
+ {id:'psb', name:'Public-sector bank', type:'Bank', tat:[7,14], tatNote:'Assumption - no bank publishes TAT', dp:15, ltv:85, roi:[9.5,12], cibil:'High - 700+ effectively required (assumption)', minScore:700, noScoreOk:false, income:'itr', collat:'None for strong profiles', sanction:2, src:'assume', srcNote:'Illustrative composite'},
+ {id:'pvtb', name:'Private bank', type:'Bank', tat:[4,7], tatNote:'Assumption', dp:10, ltv:90, roi:[10,13], cibil:'High - 725+ effectively required (assumption)', minScore:725, noScoreOk:false, income:'itr', collat:'None for strong profiles', sanction:3, src:'assume', srcNote:'Illustrative composite'},
+ {id:'captive', name:'Captive-style EV financier', type:'NBFC', tat:[0,2], tatNote:'Assumption - OEM-captive speed is the brief\'s hypothesis, not data', dp:10, ltv:90, roi:[17,22], cibil:'Medium (assumption)', minScore:650, noScoreOk:true, income:'bank', collat:'Vehicle hypothecation (standard)', sanction:3, src:'assume', srcNote:'Illustrative composite'},
+ {id:'localnbfc', name:'Local NBFC', type:'NBFC', tat:[2,5], tatNote:'Assumption', dp:20, ltv:80, roi:[24,30], cibil:'Low (assumption)', minScore:0, noScoreOk:true, income:'cash', collat:'Guarantor required', sanction:3, src:'assume', srcNote:'Illustrative composite'}
+];
+
+// ---------- Tier classification (deterministic; every profile lands in exactly one tier) ----------
+// Factor list = what lenders publish they check (age, score, income proof, existing debt,
+// stability, margin money, KYC, asset) + assumed weights. Vehicle hypothecation is standard
+// security at every lender (claim); extra guarantor is scored as assumed weight.
+function classify(p){
+  // p: {score, hist, proof, dti, age, stab, dp, veh, guarantor}
+  var parts = [];
+  var sc = p.score>=750?30 : p.score>=700?24 : p.score>=650?15 : p.score>0?6 : 10;
+  parts.push(['CIBIL score', sc, 30, 'claim']);
+  var hi = {clean2:10, clean1:7, none:4, settled:2, active:0}[p.hist];
+  parts.push(['Credit history', hi, 10, 'claim']);
+  var dt = p.dti<=30?15 : p.dti<=45?11 : p.dti<=60?6 : 2;
+  parts.push(['EMI burden (existing + new vs earnings)', dt, 15, 'claim']);
+  var pr = {itr2:20, itr1:16, bank:11, cash:4}[p.proof];
+  parts.push(['Earnings / tax proof (ITR)', pr, 20, 'claim']);
+  var ag = p.age==='21-55'?5 : p.age==='65+'?1 : 3;
+  parts.push(['Age band (lenders publish 18-70)', ag, 5, 'claim']);
+  var st = {stable:5, new:2, irregular:1}[p.stab];
+  parts.push(['Work / income stability', st, 5, 'claim']);
+  var dp = p.dp>=20?10 : p.dp>=15?8 : p.dp>=10?5 : 2;
+  if(p.veh==='used') dp=Math.max(1,dp-2);
+  parts.push(['Down payment / margin money', dp, 10, 'claim']);
+  var gu = p.guarantor?5:0;
+  parts.push(['Extra guarantor / collateral', gu, 5, 'assume']);
+  var s=0; parts.forEach(function(x){s+=x[1];});
+  var tier = s>=78?'Platinum' : s>=60?'Gold' : s>=42?'Silver' : 'Bronze';
+  return {score:s, parts:parts, tier:tier};
+}
+
+// ---------- Approval likelihood of profile p at lender L ----------
+function approvalAt(p, L, tier){
+  var base = PAVG[tier][1]; // base-scenario average-lender approval for this tier
+  var adj = 0, why = [], blocked = false;
+  if(!L.noScoreOk && (p.score===0 || p.score < L.minScore)){ blocked=true; why.push('below the score this lender effectively requires'); }
+  if(L.minScore>0 && L.noScoreOk && p.score>0 && p.score < L.minScore){ adj-=20; why.push('score below their comfort zone'); }
+  if(p.score===0 && L.noScoreOk){ adj+=2; why.push('no-score borrowers are their core segment'); }
+  if(p.hist==='active'){ adj-=25; why.push('active default drags every lender'); }
+  if(p.hist==='settled'){ adj-=8; why.push('settled past defaults still count against'); }
+  if(L.income==='itr' && (p.proof==='bank'||p.proof==='cash')){ blocked=true; why.push('no ITR (formal tax proof)'); }
+  if(L.income==='bank' && p.proof==='cash'){ adj-=15; why.push('cash earnings without bank statements hurt here'); }
+  if(p.dp < L.dp){ adj-=12; why.push('down payment below their minimum ('+L.dp+'%)'); }
+  if(p.dp >= L.dp+5){ adj+=4; why.push('down payment comfortably above their minimum'); }
+  if(L.collat.indexOf('Guarantor')>=0 && !p.guarantor && tier==='Bronze'){ adj-=10; why.push('they usually ask a guarantor at this profile strength'); }
+  if(p.age==='65+' && L.type==='Bank'){ adj-=8; why.push('age near the upper limit banks publish'); }
+  if(p.veh==='used'){ if(L.type==='Bank'){adj-=5;} why.push('used vehicle: lower LTV and a valuation report (per lender doc lists)'); }
+  if(L.region && p.region!=='Karnataka'){ blocked=true; why.push('operates in Karnataka only (per their FAQ)'); }
+  adj += (L.sanction-3)*5;
+  if(L.type==='Bank' && tier==='Platinum' && !blocked){ adj+=4; why.push('banks compete for this profile'); }
+  if(L.type==='NBFC' && (tier==='Silver'||tier==='Bronze')){ adj+=3; why.push('NBFCs underwrite this segment routinely'); }
+  if(blocked) return {lo:1, hi:5, mid:3, blocked:true, why:why};
+  var mid = Math.max(3, Math.min(95, base+adj));
+  return {lo:Math.max(1,Math.round(mid-8)), hi:Math.min(97,Math.round(mid+8)), mid:mid, blocked:false, why:why};
+}
+function rankScore(ap, L){
+  var roiMid=(L.roi[0]+L.roi[1])/2, tatMid=(L.tat[0]+L.tat[1])/2;
+  return ap.mid - 1.5*roiMid - 1.0*tatMid - 0.3*L.dp;
+}
+
+// ---------- Funnel math (same as the business-case model) ----------
+function funnel(q1, q2, r, T, u, lam, n){
+  var r2=(1-q1)*r, r3=r2*(1-q2)*r;
+  var raw=q1+(r2+r3)*q2;
+  var app=Math.min(1-u, raw);
+  var days=T*(1+r2+r3);
+  var surv=Math.pow(1-lam, days);
+  return {app:app, days:days, surv:surv,
+          sales:app*surv*(1-n), unb:u, proc:(1-u)-app, tat:app*(1-surv), nonfin:app*surv*n};
+}
+
+// ---------- Seeded RNG ----------
+function mulberry32(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; var t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+
+// ---------- 100k synthetic-case test ----------
+function simulate(nCases, accuracy, seed){
+  var rnd = mulberry32(seed);
+  var mixCum=[], acc=0;
+  TIERS.forEach(function(t){ acc+=MIX[t][1]; mixCum.push(acc); });
+  var res = {
+    router:{sold:0,unb:0,fit:0,wait:0,nf:0}, base:{sold:0,unb:0,fit:0,wait:0,nf:0},
+    tierQ1:{}, tierN:{}, daysR:0, daysB:0
+  };
+  TIERS.forEach(function(t){ res.tierQ1[t]={r:0,b:0}; res.tierN[t]=0; });
+  var k=GLOB.k[1], lam=GLOB.lam[1], nf=GLOB.nonfin[1];
+  for(var i=0;i<nCases;i++){
+    // 1. sample tier from mix
+    var m=rnd()*100, tier=TIERS[TIERS.length-1];
+    for(var j=0;j<TIERS.length;j++){ if(m<mixCum[j]){ tier=TIERS[j]; break; } }
+    res.tierN[tier]++;
+    var pav=PAVG[tier][1]/100, pbe=PBEST[tier][1]/100, pwo=PWORST[tier]/100;
+    var u=UNB[tier][1]/100, r=RETRY[tier][1]/100, T=TATD[tier][1];
+    // 2. lender-luck for this case: hit-and-try lands somewhere in [worst,best], mean = avg
+    var tri=(rnd()+rnd())/2;
+    var qHit = pwo + tri*(pbe-pwo);
+    qHit = Math.max(0.01, Math.min(0.98, qHit + (pav-(pwo+pbe)/2)));
+    // 3. router pick: best lender with prob = accuracy, else same luck as hit-and-try
+    var pickedBest = rnd()<accuracy;
+    var qRoute = pickedBest ? pbe : qHit;
+    // retry approval: baseline retries at the average lender; a good first pick improves the next pick halfway
+    var q2Hit = pav*k;
+    var q2Route = (pickedBest ? (pav+0.5*(pbe-pav))*k : pav*k);
+    // 4. per-tier calibration accumulators
+    res.tierQ1[tier].r+=qRoute; res.tierQ1[tier].b+=qHit;
+    // 5. funnel both paths, allocate this case to exactly one MECE bucket per path
+    var fB=funnel(qHit, q2Hit, r, T, u, lam, nf);
+    var fR=funnel(qRoute, q2Route, r, T, u, lam, nf);
+    res.daysR+=fR.days; res.daysB+=fB.days;
+    var x=rnd();
+    if(x<fB.sales) res.base.sold++; else if(x<fB.sales+fB.unb) res.base.unb++; else if(x<fB.sales+fB.unb+fB.proc) res.base.fit++; else if(x<fB.sales+fB.unb+fB.proc+fB.tat) res.base.wait++; else res.base.nf++;
+    x=rnd();
+    if(x<fR.sales) res.router.sold++; else if(x<fR.sales+fR.unb) res.router.unb++; else if(x<fR.sales+fR.unb+fR.proc) res.router.fit++; else if(x<fR.sales+fR.unb+fR.proc+fR.tat) res.router.wait++; else res.router.nf++;
+  }
+  return res;
+}
+/*CORE-END*/
+
+// ---------- UI ----------
+var fmt=function(n){return n.toLocaleString('en-IN');};
+
+function buildLenderTable(){
+  var h='<div class="tscroll"><table><tr><th>Lender</th><th>Type</th><th>TAT (days)</th><th>Min down payment</th><th>Max LTV</th><th>ROI (% p.a.)</th><th>CIBIL dependence</th><th>Income / tax proof</th><th>Collateral / guarantor</th><th>Sanction rating</th><th>Basis</th></tr>';
+  LENDERS.forEach(function(L){
+    var tag = L.src==='claim' ? '<span class="tag claim">PUBLIC CLAIM</span>' : L.src==='mixed' ? '<span class="tag claim">PARTNERSHIP PUBLIC</span> <span class="tag assume">RATINGS ASSUMED</span>' : '<span class="tag assume">ILLUSTRATIVE</span>';
+    var income = L.income==='itr'?'ITR only':L.income==='bank'?'Bank statements ok':'Cash earnings ok';
+    h+='<tr><td><b>'+L.name+'</b></td><td><span class="badge '+(L.type==='Bank'?'bank':'nbfc')+'">'+L.type+'</span>'+(L.region?'<br><span class="small">'+L.region+' only</span>':'')+'</td>'
+      +'<td>'+L.tat[0]+'-'+L.tat[1]+'<br><span class="src">'+L.tatNote+'</span></td>'
+      +'<td>'+L.dp+'%'+(L.dpNote?'<br><span class="src">'+L.dpNote+'</span>':'')+'</td>'
+      +'<td>'+L.ltv+'%</td><td>'+L.roi[0]+'-'+L.roi[1]+'</td><td>'+L.cibil+'</td><td>'+income+'</td><td>'+L.collat+'</td>'
+      +'<td>'+'&#9733;'.repeat(L.sanction)+'<span class="small"> ('+L.sanction+'/5)</span></td>'
+      +'<td>'+tag+'<br><span class="src">'+L.srcNote+'</span></td></tr>';
+  });
+  document.getElementById('lenderTable').innerHTML=h+'</table></div>';
+}
+
+function emi(principal, annualRate, months){
+  var r=annualRate/100/12;
+  if(r===0) return principal/months;
+  var pw=Math.pow(1+r,months);
+  return principal*r*pw/(pw-1);
+}
+
+function route(){
+  var p={
+    score: parseInt(document.getElementById('inScore').value,10),
+    hist: document.getElementById('inHist').value,
+    earn: parseInt(document.getElementById('inEarn').value||'0',10),
+    existingEmi: parseInt(document.getElementById('inEmi').value||'0',10),
+    proof: document.getElementById('inProof').value,
+    age: document.getElementById('inAge').value,
+    stab: document.getElementById('inStab').value,
+    dp: parseInt(document.getElementById('inDp').value,10),
+    veh: document.getElementById('inVeh').value,
+    guarantor: document.getElementById('inGuar').value==='yes',
+    kyc: document.getElementById('inKyc').value==='yes',
+    region: document.getElementById('inRegion').value
+  };
+  // DTI for tier scoring: existing EMIs + an indicative new EMI (assumed Rs 3.15L loan, 48m, 18%) vs earnings
+  var indicativeNew = emi(315000, 18, 48);
+  p.dti = p.earn>0 ? Math.round((p.existingEmi+indicativeNew)/p.earn*100) : 100;
+  var c=classify(p);
+  var tier=c.tier;
+  var ranked=LENDERS.map(function(L){
+    var ap=approvalAt(p,L,tier);
+    return {L:L, ap:ap, s: ap.blocked?-999:rankScore(ap,L)};
+  }).sort(function(a,b){return b.s-a.s;});
+  var usable=ranked.filter(function(r){return !r.ap.blocked;});
+  var bankMids=ranked.filter(function(r){return r.L.type==='Bank'&&!r.ap.blocked;}).map(function(r){return r.ap.mid;});
+  var nbfcMids=ranked.filter(function(r){return r.L.type==='NBFC'&&!r.ap.blocked;}).map(function(r){return r.ap.mid;});
+  var avg=function(a){return a.length?a.reduce(function(x,y){return x+y;},0)/a.length:0;};
+  var bankAvg=Math.round(avg(bankMids)), nbfcAvg=Math.round(avg(nbfcMids));
+  var top=usable.slice(0,3);
+  var roiLo=Math.min.apply(null,top.map(function(r){return r.L.roi[0];})), roiHi=Math.max.apply(null,top.map(function(r){return r.L.roi[1];}));
+  var tatLo=Math.min.apply(null,top.map(function(r){return r.L.tat[0];})), tatHi=Math.max.apply(null,top.map(function(r){return r.L.tat[1];}));
+  // indicative EMI: assumed vehicle price Rs 3.5L, 48 months, top pick's LTV and mid ROI
+  var emiHtml='';
+  if(usable.length && p.earn>0){
+    var t0=usable[0];
+    var loan=350000*t0.L.ltv/100;
+    var e=emi(loan,(t0.L.roi[0]+t0.L.roi[1])/2,48);
+    var pct=e/p.earn*100;
+    emiHtml='<p style="margin-top:6px">Indicative EMI at '+t0.L.name+': about <b>Rs '+Math.round(e).toLocaleString('en-IN')+'/month</b> (loan Rs '+(loan/100000).toFixed(2)+' lakh at '+t0.L.ltv+'% LTV, 48 months, '+((t0.L.roi[0]+t0.L.roi[1])/2)+'% ROI) = about <b>'+Math.round(pct)+'% of stated earnings</b>. <span class="tag assume">ASSUMPTION</span></p>';
+  }
+  var tierNote={Platinum:'Prime file. Banks compete for this buyer: push for the lowest ROI and use NBFC speed only if time matters.',
+    Gold:'Bankable with a small gap. Try one bank and one strong NBFC in parallel and compare sanction terms.',
+    Silver:'The NBFC sweet spot. The right NBFC choice is the difference between approval and a wasted month.',
+    Bronze:'High-risk or thin file. Approval is possible at the right lender with a guarantor or more down payment; with active defaults the honest answer is settle, bank earnings for 6 months, then apply.'}[tier];
+  var parts=c.parts.map(function(x){return '<tr><td>'+x[0]+' <span class="tag '+(x[3]==='claim'?'claim">FACTOR PUBLISHED':'assume">WEIGHT ASSUMED')+'</span></td><td class="num">'+x[1]+' / '+x[2]+'</td></tr>';}).join('');
+  var help=[], hurt=[];
+  c.parts.forEach(function(x){ var ratio=x[1]/x[2]; if(ratio>=0.75) help.push(x[0]); else if(ratio<=0.45) hurt.push(x[0]); });
+  var kycWarn = p.kyc ? '' : '<div class="note bad" style="margin-top:8px"><b>KYC is a hard gate:</b> every lender publishes Aadhaar + address proof as required documents. With KYC incomplete, expect rejection or delay everywhere until it is fixed. <span class="tag claim">PUBLIC CLAIM</span></div>';
+  document.getElementById('dashSummary').innerHTML=
+    '<h2>Summary <span class="tag assume">ASSUMPTION-BASED ESTIMATE</span></h2>'
+    +kycWarn
+    +'<div class="kpis">'
+    +'<div class="kpi"><div class="v"><span class="tierbadge tb-'+tier+'" style="font-size:15px">'+tier+'</span></div><div class="l">Profile tier (file score '+c.score+'/100)</div></div>'
+    +'<div class="kpi"><div class="v">'+p.dti+'%</div><div class="l">EMI burden (existing + indicative new EMI vs earnings)</div></div>'
+    +'<div class="kpi"><div class="v">'+(bankAvg>0?bankAvg+'%':'closed')+'</div><div class="l">Avg approval likelihood at banks</div></div>'
+    +'<div class="kpi"><div class="v">'+nbfcAvg+'%</div><div class="l">Avg approval likelihood at NBFCs</div></div>'
+    +'<div class="kpi"><div class="v">'+roiLo+'-'+roiHi+'%</div><div class="l">ROI range across top matches (p.a.)</div></div>'
+    +'<div class="kpi"><div class="v">'+tatLo+'-'+tatHi+' days</div><div class="l">TAT range across top matches</div></div>'
+    +'</div>'
+    +'<p>'+tierNote+'</p>'+emiHtml
+    +(hurt.length?'<p style="margin-top:6px"><b>Hurting this file:</b> '+hurt.join(', ')+'.</p>':'')
+    +(help.length?'<p style="margin-top:4px"><b>Working in favour:</b> '+help.join(', ')+'.</p>':'')
+    +'<h3>File score build-up</h3><div class="tscroll"><table><tr><th>Factor</th><th class="num">Points</th></tr>'+parts+'</table></div>';
+  var rh='';
+  ranked.forEach(function(r,i){
+    var L=r.L, ap=r.ap;
+    rh+='<div class="rank"><div class="rh"><span class="rn">'+(i+1)+'. '+L.name+'</span>'
+      +'<span><span class="badge '+(L.type==='Bank'?'bank':'nbfc')+'">'+L.type+'</span> '
+      +(L.src==='claim'?'<span class="tag claim">PUBLIC CLAIM</span>':L.src==='mixed'?'<span class="tag assume">RATINGS ASSUMED</span>':'<span class="tag assume">ILLUSTRATIVE</span>')+'</span></div>'
+      +(ap.blocked
+        ? '<p style="margin-top:6px;color:var(--red);font-weight:700">Effectively closed to this file: '+ap.why.join('; ')+'.</p>'
+        : '<div style="display:flex;gap:22px;flex-wrap:wrap;margin-top:6px"><div><span class="lik">'+ap.lo+'-'+ap.hi+'%</span><div class="small">approval likelihood (illustrative)</div></div>'
+          +'<div><span class="lik">'+L.roi[0]+'-'+L.roi[1]+'%</span><div class="small">ROI p.a.</div></div>'
+          +'<div><span class="lik">'+L.tat[0]+'-'+L.tat[1]+' d</span><div class="small">TAT</div></div>'
+          +'<div><span class="lik">'+L.ltv+'%</span><div class="small">max LTV</div></div></div>'
+          +(ap.why.length?'<p class="small" style="margin-top:5px">Why: '+ap.why.join('; ')+'.</p>':''))
+      +'</div>';
+  });
+  document.getElementById('dashRank').innerHTML=rh;
+  document.getElementById('dashOut').style.display='block';
+  document.getElementById('st1').classList.remove('on');document.getElementById('st2').classList.add('on');
+  setTimeout(function(){document.getElementById('dashOut').scrollIntoView({behavior:'smooth',block:'start'});},50);
+}
+
+function buildWaterfall(){
+  var rows=[['Sold',588,'var(--mint)'],['Lost - unbankable',154,'#8a97a0'],['Lost - lender fit',147,'#c05621'],['Lost - waiting',46,'#b7791f'],['Lost - non-financing',65,'#6b7680']];
+  var h='', tot=0; rows.forEach(function(r){tot+=r[1];});
+  rows.forEach(function(r){
+    h+='<div class="bar-row"><div class="bl">'+r[0]+'</div><div class="bt"><div class="bf" style="width:'+(r[1]/10)+'%;background:'+r[2]+'"></div></div><div class="bv">'+r[1]+'</div></div>';
+  });
+  h+='<div class="bar-row"><div class="bl"><b>Total</b></div><div class="bt"></div><div class="bv">'+tot+'</div></div>';
+  document.getElementById('waterfall').innerHTML=h;
+}
+
+function runSim(){
+  var N=100000, seed=20261205;
+  var st=document.getElementById('simStatus');
+  st.textContent='Running 100,000 synthetic cases (seed '+seed+')...';
+  document.getElementById('runSim').disabled=true;
+  setTimeout(function(){
+    var t0=Date.now();
+    var runs=[0.2,0.4,0.6].map(function(a){ return {a:a, r:simulate(N,a,seed)}; });
+    var dt=Date.now()-t0;
+    var base=runs[1].r; // accuracy 0.4
+    var sumR=base.router.sold+base.router.unb+base.router.fit+base.router.wait+base.router.nf;
+    var sumB=base.base.sold+base.base.unb+base.base.fit+base.base.wait+base.base.nf;
+    var per1000=function(v){return (v/N*1000);};
+    var uplift=per1000(base.router.sold)-per1000(base.base.sold);
+    var target=UPLIFT_TARGET[0.4], tol=6;
+    var calibRows=TIERS.map(function(t){
+      var n=base.tierN[t];
+      var simB=base.tierQ1[t].b/n*100, assB=PAVG[t][1];
+      var simR=base.tierQ1[t].r/n*100, assR=PAVG[t][1]+0.4*(PBEST[t][1]-PAVG[t][1]);
+      return '<tr><td><span class="tierbadge tb-'+t+'">'+t+'</span></td><td class="num">'+fmt(n)+'</td><td class="num">'+simB.toFixed(1)+'% vs '+assB+'%</td><td class="num">'+simR.toFixed(1)+'% vs '+assR.toFixed(1)+'%</td></tr>';
+    }).join('');
+    var sensRows=runs.map(function(x){
+      var u=per1000(x.r.router.sold)-per1000(x.r.base.sold);
+      var tgt=UPLIFT_TARGET[x.a];
+      var ok=Math.abs(u-tgt)<=tol;
+      return '<tr><td>'+x.a+'</td><td class="num">+'+u.toFixed(1)+'</td><td class="num">+'+tgt+'</td><td class="num">'+(ok?'<span class="check">PASS</span>':'<span class="cross">CHECK</span>')+'</td></tr>';
+    }).join('');
+    var bucket=function(o){return '<tr><td>Sold</td><td class="num">'+fmt(o.sold)+'</td><td class="num">'+(o.sold/N*100).toFixed(1)+'%</td></tr>'
+      +'<tr><td>Lost - unbankable</td><td class="num">'+fmt(o.unb)+'</td><td class="num">'+(o.unb/N*100).toFixed(1)+'%</td></tr>'
+      +'<tr><td>Lost - lender fit</td><td class="num">'+fmt(o.fit)+'</td><td class="num">'+(o.fit/N*100).toFixed(1)+'%</td></tr>'
+      +'<tr><td>Lost - waiting</td><td class="num">'+fmt(o.wait)+'</td><td class="num">'+(o.wait/N*100).toFixed(1)+'%</td></tr>'
+      +'<tr><td>Lost - non-financing</td><td class="num">'+fmt(o.nf)+'</td><td class="num">'+(o.nf/N*100).toFixed(1)+'%</td></tr>';};
+    var h=''
+    +'<div class="'+(Math.abs(uplift-target)<=tol?'note ok':'note bad')+'"><b>Headline:</b> hit-and-try sold '+fmt(base.base.sold)+' of 100,000; routing sold '+fmt(base.router.sold)+'. That is <b>+'+uplift.toFixed(1)+' extra sales per 1,000</b> vs the impact model target of +'+target+' (tolerance &plusmn;'+tol+'). '+(Math.abs(uplift-target)<=tol?'<span class="check">PASS</span>':'<span class="cross">CHECK</span>')+'</div>'
+    +'<h3>1. MECE integrity</h3>'
+    +'<p>Router path buckets: '+fmt(sumR)+' of '+fmt(N)+' '+(sumR===N?'<span class="check">&#10003; every case in exactly one bucket</span>':'<span class="cross">&#10007; mismatch</span>')+'. Hit-and-try path: '+fmt(sumB)+' '+(sumB===N?'<span class="check">&#10003;</span>':'<span class="cross">&#10007;</span>')+'</p>'
+    +'<div class="grid2"><div><h3>Outcome buckets - hit-and-try</h3><div class="tscroll"><table><tr><th>Bucket</th><th class="num">Cases</th><th class="num">Share</th></tr>'+bucket(base.base)+'</table></div></div>'
+    +'<div><h3>Outcome buckets - with routing</h3><div class="tscroll"><table><tr><th>Bucket</th><th class="num">Cases</th><th class="num">Share</th></tr>'+bucket(base.router)+'</table></div></div></div>'
+    +'<p class="small">Routing moves cases out of the lender-fit bucket into sold. Average wait: '+(base.daysB/N).toFixed(1)+' days hit-and-try vs '+(base.daysR/N).toFixed(1)+' days routed - the speed gain comes from fewer attempts, not faster lenders.</p>'
+    +'<h3>2. Calibration vs stated assumptions</h3>'
+    +'<div class="tscroll"><table><tr><th>Tier</th><th class="num">Cases</th><th class="num">First-attempt approval, hit-and-try: simulated vs assumed</th><th class="num">First-attempt approval, routed: simulated vs assumed</th></tr>'+calibRows+'</table></div>'
+    +'<h3>3. Router-accuracy sensitivity (same 100,000 cases)</h3>'
+    +'<div class="tscroll"><table><tr><th>Router accuracy</th><th class="num">Extra sales per 1,000, simulated</th><th class="num">Impact model target</th><th class="num">Within &plusmn;'+tol+'</th></tr>'+sensRows+'</table></div>'
+;
+    document.getElementById('simOut').innerHTML=h;
+    document.getElementById('simOut').style.display='block';
+    st.textContent='Done in '+dt+' ms.';
+    document.getElementById('runSim').disabled=false;
+  },30);
+}
+
+// nav
+function goTab(t){
+  document.querySelectorAll('#nav .mitem').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-t')===t);});
+  document.querySelectorAll('.tab').forEach(function(s){s.classList.toggle('on',s.id==='tab-'+t);});
+  closeMenu();
+  window.scrollTo(0,0);
+}
+document.getElementById('nav').addEventListener('click',function(e){
+  if(e.target.tagName!=='BUTTON'||!e.target.getAttribute('data-t'))return;
+  goTab(e.target.getAttribute('data-t'));
+});
+function openMenu(){document.getElementById('nav').classList.add('open');document.getElementById('overlay').classList.add('show');}
+function closeMenu(){document.getElementById('nav').classList.remove('open');document.getElementById('overlay').classList.remove('show');}
+document.getElementById('menuBtn').addEventListener('click',openMenu);
+document.getElementById('overlay').addEventListener('click',closeMenu);
+document.getElementById('ctaRoute').addEventListener('click',function(){goTab('dash');});
+buildLenderTable();
+buildWaterfall();
+</script>
+</body>
+</html>
