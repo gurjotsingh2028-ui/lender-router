@@ -527,24 +527,24 @@ function classify(p){
 // ---------- Approval likelihood of profile p at lender L ----------
 function approvalAt(p, L, tier){
   var base = PAVG[tier][1]; // base-scenario average-lender approval for this tier
-  var adj = 0, why = [], blocked = false;
-  if(!L.noScoreOk && (p.score===0 || p.score < L.minScore)){ blocked=true; why.push('below the score this lender effectively requires'); }
+  var adj = 0, why = [], bwhy = [], blocked = false;
+  if(!L.noScoreOk && (p.score===0 || p.score < L.minScore)){ blocked=true; bwhy.push('below the score this lender effectively requires'); }
   if(L.minScore>0 && L.noScoreOk && p.score>0 && p.score < L.minScore){ adj-=20; why.push('score below their comfort zone'); }
   if(p.score===0 && L.noScoreOk){ adj+=2; why.push('no-score borrowers are their core segment'); }
   if(p.hist==='active'){ adj-=25; why.push('active default drags every lender'); }
   if(p.hist==='settled'){ adj-=8; why.push('settled past defaults still count against'); }
-  if(L.income==='itr' && (p.proof==='bank'||p.proof==='cash')){ blocked=true; why.push('no ITR (formal tax proof)'); }
+  if(L.income==='itr' && (p.proof==='bank'||p.proof==='cash')){ blocked=true; bwhy.push('no ITR (formal tax proof)'); }
   if(L.income==='bank' && p.proof==='cash'){ adj-=15; why.push('cash earnings without bank statements hurt here'); }
-  if(p.dp < L.dp){ adj-=12; why.push('down payment below their minimum ('+L.dp+'%)'); }
+  if(p.dp < L.dp){ adj-=12; why.push('down payment below their minimum ('+L.dp+'%)'); bwhy.push('down payment below their minimum ('+L.dp+'%)'); }
   if(p.dp >= L.dp+5){ adj+=4; why.push('down payment comfortably above their minimum'); }
   if(L.collat.indexOf('Guarantor')>=0 && !p.guarantor && tier==='Bronze'){ adj-=10; why.push('they usually ask a guarantor at this profile strength'); }
   if(p.age==='65+' && L.type==='Bank'){ adj-=8; why.push('age near the upper limit banks publish'); }
   if(p.veh==='used'){ if(L.type==='Bank'){adj-=5;} why.push('used vehicle: lower LTV and a valuation report (per lender doc lists)'); }
-  if(L.region && p.region!=='Karnataka'){ blocked=true; why.push('operates in Karnataka only (per their FAQ)'); }
+  if(L.region && p.region!=='Karnataka'){ blocked=true; bwhy.push('operates in Karnataka only (per their FAQ)'); }
   adj += (L.sanction-3)*5;
   if(L.type==='Bank' && tier==='Platinum' && !blocked){ adj+=4; why.push('banks compete for this profile'); }
   if(L.type==='NBFC' && (tier==='Silver'||tier==='Bronze')){ adj+=3; why.push('NBFCs underwrite this segment routinely'); }
-  if(blocked) return {lo:1, hi:5, mid:3, blocked:true, why:why};
+  if(blocked) return {lo:1, hi:5, mid:3, blocked:true, why:bwhy};
   var mid = Math.max(3, Math.min(95, base+adj));
   return {lo:Math.max(1,Math.round(mid-8)), hi:Math.min(97,Math.round(mid+8)), mid:mid, blocked:false, why:why};
 }
@@ -611,7 +611,7 @@ function simulate(nCases, accuracy, seed){
 /*CORE-END*/
 
 // ---------- UI ----------
-var fmt=function(n){return n.toLocaleString('en-IN');};
+var fmt=function(n){return n.toLocaleString('en-US');};
 
 function buildLenderTable(){
   var h='<div class="tscroll"><table><tr><th>Lender</th><th>Type</th><th>TAT (days)</th><th>Min down payment</th><th>Max LTV</th><th>ROI (% p.a.)</th><th>CIBIL dependence</th><th>Income / tax proof</th><th>Collateral / guarantor</th><th>Sanction rating</th><th>Basis</th></tr>';
@@ -674,7 +674,7 @@ function route(){
     var loan=350000*t0.L.ltv/100;
     var e=emi(loan,(t0.L.roi[0]+t0.L.roi[1])/2,48);
     var pct=e/p.earn*100;
-    emiHtml='<p style="margin-top:6px">Indicative EMI at '+t0.L.name+': about <b>Rs '+Math.round(e).toLocaleString('en-IN')+'/month</b> (loan Rs '+(loan/100000).toFixed(2)+' lakh at '+t0.L.ltv+'% LTV, 48 months, '+((t0.L.roi[0]+t0.L.roi[1])/2)+'% ROI) = about <b>'+Math.round(pct)+'% of stated earnings</b>. <span class="tag assume">ASSUMPTION</span></p>';
+    emiHtml='<p style="margin-top:6px">Indicative EMI at '+t0.L.name+': about <b>Rs '+Math.round(e).toLocaleString('en-US')+'/month</b> (loan Rs '+(loan/100000).toFixed(2)+' lakh at '+t0.L.ltv+'% LTV, 48 months, '+((t0.L.roi[0]+t0.L.roi[1])/2)+'% ROI) = about <b>'+Math.round(pct)+'% of stated earnings</b>. <span class="tag assume">ASSUMPTION</span></p>';
   }
   var tierNote={Platinum:'Prime file. Banks compete for this buyer: push for the lowest ROI and use NBFC speed only if time matters.',
     Gold:'Bankable with a small gap. Try one bank and one strong NBFC in parallel and compare sanction terms.',
