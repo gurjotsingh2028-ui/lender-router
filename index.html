@@ -50,7 +50,7 @@ button,select,input{font-family:inherit}
 .mitem.on svg{stroke:var(--teal)}
 .dfoot{margin-top:auto;padding:14px 12px;font-size:11px;color:#7a89a1;border-top:1px solid rgba(255,255,255,.08);line-height:1.55}
 
-main{max-width:1040px;margin:0 auto;padding:26px 18px 60px}
+main{max-width:1500px;margin:0 auto;padding:16px 14px 60px}
 .tab{display:none}.tab.on{display:block;animation:rise .4s cubic-bezier(.2,.8,.2,1)}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:26px;margin-bottom:18px;box-shadow:var(--shadow)}
@@ -190,11 +190,14 @@ footer{max-width:1040px;margin:0 auto;padding:0 18px 40px;font-size:12px;color:v
   .iconbtn{display:none}
   .appbar .logo{display:flex}.appbar .logo .wm{display:none}
   .dhead .cc{display:none}
-  main,footer{margin-left:calc(var(--side) + (100vw - var(--side) - 1040px)/2);margin-right:auto}
+  main,footer{margin-left:calc(var(--side) + 14px);margin-right:14px;max-width:none}
+  #tab-dash .card:not(.hero-dark){padding:22px 24px}
+  #tab-dash .grid2{gap:22px}
+  #tab-dash .fgroup{padding:8px 24px 22px}
+  #tab-dash select,#tab-dash input[type=number]{min-height:56px;font-size:17px}
+  #tab-dash label{font-size:14.5px}
 }
-@media(min-width:1024px) and (max-width:1330px){
-  main,footer{margin-left:calc(var(--side) + 12px);margin-right:12px}
-}
+
 @media(max-width:760px){
   .res-top{grid-template-columns:1fr;gap:18px}
   .grid2{grid-template-columns:1fr}
